@@ -116,6 +116,10 @@ export function Sidebar(p: Props) {
           <dd>aujourd'hui</dd>
         </dl>
       </section>
+
+      <footer className="credit">
+        par <a href="https://cheick.dev">Cheick Ouedraogo</a> · <a href="https://github.com/CheickOuedraogo/schedule">code source</a>
+      </footer>
     </aside>
   );
 }
