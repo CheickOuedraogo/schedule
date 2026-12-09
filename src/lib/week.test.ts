@@ -74,6 +74,27 @@ describe("week copy and paste", () => {
   });
 });
 
+describe("obligations", () => {
+  const events = [{ ...ev("rdv", "2026-12-07", 540, 600), locked: true }, ev("libre", "2026-12-08", 600, 660)];
+
+  it("survive clearing a week", () => {
+    expect(clearWeek(events, "2026-12-07").map((e) => e.id)).toEqual(["rdv"]);
+    expect(clearWeek(events, "2026-12-07", true)).toEqual([]);
+  });
+
+  it("stay put when a week is replaced, and travel when copied", () => {
+    const clip = copyWeek([ev("x", "2026-11-30", 0, 60)], "2026-11-30");
+    const out = pasteWeek(events, clip, "2026-12-07", "replace");
+    expect(out.map((e) => e.title)).toEqual(["rdv", "x"]);
+    expect(copyWeek(events, "2026-12-07").items.find((i) => i.title === "rdv")?.locked).toBe(true);
+  });
+
+  it("are kept by parseData, and only when true", () => {
+    const d = parseData({ events: [{ ...ev("a", "2026-12-07", 0, 60), locked: true }, { ...ev("b", "2026-12-07", 0, 60), locked: "yes" }] });
+    expect(d?.events.map((e) => e.locked)).toEqual([true, undefined]);
+  });
+});
+
 describe("layout", () => {
   it("puts overlapping events side by side", () => {
     const out = layoutDay([ev("a", "d", 0, 60), ev("b", "d", 30, 90), ev("c", "d", 120, 180)]);

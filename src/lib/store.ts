@@ -8,13 +8,14 @@ const CLIP_KEY = "schedule:clipboard:v1";
 const HISTORY_LIMIT = 100;
 
 export const DEFAULT_TEMPLATES: Template[] = [
-  { id: "tpl-cours", title: "Cours", color: "indigo", duration: 90 },
-  { id: "tpl-td", title: "TD / TP", color: "sky", duration: 120 },
-  { id: "tpl-revisions", title: "Révisions", color: "violet", duration: 60 },
-  { id: "tpl-projet", title: "Projet", color: "teal", duration: 120 },
+  { id: "tpl-travail", title: "Travail", color: "indigo", duration: 120 },
+  { id: "tpl-reunion", title: "Réunion", color: "sky", duration: 60, locked: true },
+  { id: "tpl-rdv", title: "Rendez-vous", color: "rose", duration: 60, locked: true },
+  { id: "tpl-formation", title: "Formation", color: "violet", duration: 90 },
   { id: "tpl-sport", title: "Sport", color: "green", duration: 60 },
-  { id: "tpl-repas", title: "Repas", color: "amber", duration: 45 },
-  { id: "tpl-job", title: "Job", color: "orange", duration: 180 },
+  { id: "tpl-repas", title: "Repas", color: "amber", duration: 60 },
+  { id: "tpl-trajet", title: "Trajet", color: "slate", duration: 30 },
+  { id: "tpl-perso", title: "Temps perso", color: "teal", duration: 90 },
 ];
 
 const emptyData = (): Data => ({ version: 1, events: [], templates: DEFAULT_TEMPLATES });
@@ -23,7 +24,7 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object
 
 function cleanEvent(v: unknown): CalEvent | null {
   if (!isObj(v)) return null;
-  const { date, start, end, title, color, place, note } = v;
+  const { date, start, end, title, color, place, note, locked } = v;
   if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
   if (typeof start !== "number" || typeof end !== "number" || !(start >= 0 && end > start && end <= 1440)) return null;
   return {
@@ -35,12 +36,13 @@ function cleanEvent(v: unknown): CalEvent | null {
     color: COLOR_KEYS.includes(color as never) ? (color as CalEvent["color"]) : "indigo",
     ...(typeof place === "string" && place ? { place } : {}),
     ...(typeof note === "string" && note ? { note } : {}),
+    ...(locked === true ? { locked: true } : {}),
   };
 }
 
 function cleanTemplate(v: unknown): Template | null {
   if (!isObj(v)) return null;
-  const { title, color, duration, place } = v;
+  const { title, color, duration, place, locked } = v;
   if (typeof title !== "string" || typeof duration !== "number" || !(duration > 0 && duration <= 1440)) return null;
   return {
     id: typeof v.id === "string" ? v.id : uid(),
@@ -48,6 +50,7 @@ function cleanTemplate(v: unknown): Template | null {
     color: COLOR_KEYS.includes(color as never) ? (color as Template["color"]) : "indigo",
     duration,
     ...(typeof place === "string" && place ? { place } : {}),
+    ...(locked === true ? { locked: true } : {}),
   };
 }
 
