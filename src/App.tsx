@@ -436,7 +436,8 @@ export default function App() {
           {weekEvents.length === 0 && !drag?.active && !editor && (
             <div className="empty">
               <strong>Semaine vide</strong>
-              <span>Glisse un bloc depuis la gauche, ou clique-glisse dans la grille pour créer un créneau.</span>
+              <span className="only-desktop">Glisse un bloc depuis la gauche, ou clique-glisse dans la grille pour créer un créneau.</span>
+              <span className="only-mobile">Ouvre le menu ☰ et touche un bloc, ou touche un créneau pour le créer.</span>
               {clip && clip.from !== monday && (
                 <button className="btn primary" onClick={() => doPaste("merge")}>
                   <Icon name="paste" size={16} /> Coller la {clipLabel}

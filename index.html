@@ -2,19 +2,58 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Schedule : emploi du temps étudiant en glisser-déposer</title>
+    <meta name="description" content="Emploi du temps de la semaine gratuit pour étudiants : glisse tes cours en blocs, déplace-les, et copie ta semaine type sur la suivante. Sans compte." />
+    <link rel="canonical" href="https://schedule.cheick.dev/" />
+    <meta name="author" content="Cheick Ouedraogo" />
+
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Un emploi du temps de la semaine en blocs à glisser-déposer, pensé pour les étudiants. Copie une semaine, colle-la sur la suivante." />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#f4f4f7" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f0f13" media="(prefers-color-scheme: dark)" />
-    <meta property="og:title" content="Schedule — ta semaine, en blocs" />
-    <meta property="og:description" content="Un emploi du temps visuel à glisser-déposer, pensé pour les étudiants." />
-    <meta property="og:url" content="https://schedule.cheick.dev" />
-    <link rel="canonical" href="https://schedule.cheick.dev" />
-    <title>Schedule — ta semaine, en blocs</title>
+    <meta name="apple-mobile-web-app-title" content="Schedule" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Schedule" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:url" content="https://schedule.cheick.dev/" />
+    <meta property="og:title" content="Schedule : ta semaine, en blocs à glisser-déposer" />
+    <meta property="og:description" content="Emploi du temps étudiant gratuit, sans compte. Copie ta semaine type sur la suivante en un clic." />
+    <meta property="og:image" content="https://schedule.cheick.dev/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Schedule : une semaine d'étudiant en blocs de couleur" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Schedule : ta semaine, en blocs à glisser-déposer" />
+    <meta name="twitter:description" content="Emploi du temps étudiant gratuit, sans compte. Copie ta semaine type sur la suivante en un clic." />
+    <meta name="twitter:image" content="https://schedule.cheick.dev/og.png" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Schedule",
+        "url": "https://schedule.cheick.dev/",
+        "description": "Emploi du temps de la semaine en blocs à glisser-déposer, pour étudiants. Copier-coller d'une semaine à l'autre, annuler, bilan des heures, sans compte.",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Web browser",
+        "inLanguage": "fr",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+        "image": "https://schedule.cheick.dev/og.png",
+        "author": { "@type": "Person", "@id": "https://cheick.dev/#person", "name": "Cheick Ouedraogo", "url": "https://cheick.dev" },
+        "sameAs": ["https://github.com/CheickOuedraogo/schedule", "https://cheick.dev/projets/schedule"]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <h1>Schedule : emploi du temps étudiant en glisser-déposer</h1>
+      <p>Schedule a besoin de JavaScript : active-le pour organiser ta semaine en blocs.</p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
