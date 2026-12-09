@@ -14,6 +14,8 @@ interface Props {
   templates: Template[];
   armed: Template | null;
   stats: Stat[];
+  /** Minutes of obligations this week. */
+  fixed: number;
   open: boolean;
   onClose(): void;
   onPointerDownTemplate(e: ReactPointerEvent, tpl: Template): void;
@@ -50,7 +52,7 @@ export function Sidebar(p: Props) {
             <Icon name="plus" />
           </button>
         </header>
-        <p className="hint">Glisse un bloc sur la semaine, ou touche-le puis touche un créneau.</p>
+        <p className="hint">Glisse un bloc sur la semaine, ou touche-le puis touche un créneau. Le cadenas marque une obligation.</p>
         <ul className="templates">
           {p.templates.map((t) => (
             <li
@@ -64,6 +66,11 @@ export function Sidebar(p: Props) {
             >
               <span className="tpl-swatch" />
               <span className="tpl-title">{t.title}</span>
+              {t.locked && (
+                <span className="tpl-lock" title="Obligation" aria-label="Obligation">
+                  <Icon name="lock" size={13} />
+                </span>
+              )}
               <span className="tpl-dur">{fmtDuration(t.duration)}</span>
               <button className="tpl-edit" onClick={() => p.onEditTemplate(t)} aria-label={`Modifier ${t.title}`}>
                 <Icon name="edit" size={15} />
@@ -78,6 +85,12 @@ export function Sidebar(p: Props) {
           <h2>Cette semaine</h2>
           <span className="total">{fmtDuration(total)}</span>
         </header>
+        {p.fixed > 0 && (
+          <p className="fixed">
+            <Icon name="lock" size={13} /> {fmtDuration(p.fixed)} obligatoires
+            {total > p.fixed ? ` · ${fmtDuration(total - p.fixed)} libres` : ""}
+          </p>
+        )}
         {p.stats.length === 0 ? (
           <p className="hint">Rien de prévu pour l'instant.</p>
         ) : (
@@ -108,6 +121,8 @@ export function Sidebar(p: Props) {
           <dd>copier un bloc</dd>
           <dt>Suppr</dt>
           <dd>supprimer</dd>
+          <dt>L</dt>
+          <dd>obligation</dd>
           <dt>Ctrl Z</dt>
           <dd>annuler</dd>
           <dt>← →</dt>

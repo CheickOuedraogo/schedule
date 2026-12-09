@@ -4,6 +4,7 @@ import type { CalEvent, ColorKey, Template } from "../lib/types";
 import { DAY_NAMES_LONG, fmtTime, parseISODate, parseTime } from "../lib/time";
 import { ColorPicker } from "./ColorPicker";
 import { Icon } from "./Icon";
+import { LockToggle } from "./LockToggle";
 import { Modal } from "./Modal";
 
 interface Props {
@@ -27,6 +28,7 @@ export function EventEditor(p: Props) {
   const [color, setColor] = useState<ColorKey>(p.ev.color);
   const [place, setPlace] = useState(p.ev.place ?? "");
   const [note, setNote] = useState(p.ev.note ?? "");
+  const [locked, setLocked] = useState(!!p.ev.locked);
 
   const s = parseTime(start);
   const e = parseTime(end === "00:00" ? "24:00" : end);
@@ -41,6 +43,7 @@ export function EventEditor(p: Props) {
     color,
     ...(place.trim() ? { place: place.trim() } : {}),
     ...(note.trim() ? { note: note.trim() } : {}),
+    ...(locked ? { locked: true } : {}),
   });
 
   const submit = (ev: FormEvent) => {
@@ -52,7 +55,10 @@ export function EventEditor(p: Props) {
   const onTitle = (v: string) => {
     setTitle(v);
     const tpl = p.templates.find((t) => t.title.toLowerCase() === v.trim().toLowerCase());
-    if (tpl) setColor(tpl.color);
+    if (tpl) {
+      setColor(tpl.color);
+      setLocked(!!tpl.locked);
+    }
   };
 
   return (
@@ -63,7 +69,7 @@ export function EventEditor(p: Props) {
             className="title-input"
             value={title}
             onChange={(ev) => onTitle(ev.target.value)}
-            placeholder="Titre (ex. Analyse, Anglais, Sport…)"
+            placeholder="Titre (ex. Réunion, Sport, Courses…)"
             list="titles"
             autoFocus
             aria-label="Titre"
@@ -103,7 +109,7 @@ export function EventEditor(p: Props) {
 
         <label className="field">
           <span>Lieu</span>
-          <input value={place} onChange={(ev) => setPlace(ev.target.value)} placeholder="Salle, amphi, lien visio…" />
+          <input value={place} onChange={(ev) => setPlace(ev.target.value)} placeholder="Adresse, salle, lien visio…" />
         </label>
 
         <div className="field">
@@ -111,15 +117,17 @@ export function EventEditor(p: Props) {
           <ColorPicker value={color} onChange={setColor} />
         </div>
 
+        <LockToggle value={locked} onChange={setLocked} hint="Fixe : ne se déplace pas par erreur et reste quand on vide la semaine." />
+
         <label className="field">
           <span>Note</span>
-          <textarea value={note} onChange={(ev) => setNote(ev.target.value)} rows={2} placeholder="Chapitre à revoir, devoir à rendre…" />
+          <textarea value={note} onChange={(ev) => setNote(ev.target.value)} rows={2} placeholder="Détails, à préparer, à apporter…" />
         </label>
 
         <div className="actions">
           {!p.isNew && (
             <>
-              <button type="button" className="btn danger" onClick={() => p.onDelete(p.ev.id)}>
+              <button type="button" className="btn danger" onClick={() => p.onDelete(p.ev.id)} title={locked ? "Supprimer cette obligation" : undefined}>
                 <Icon name="trash" size={16} /> Supprimer
               </button>
               <button type="button" className="btn ghost" onClick={() => valid && p.onDuplicate(current())} title="Dupliquer au jour suivant">

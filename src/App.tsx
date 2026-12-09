@@ -80,7 +80,14 @@ export default function App() {
 
   const addFromTemplate = useCallback(
     (tpl: Template, slot: Slot) => {
-      const ev: CalEvent = { id: uid(), ...slot, title: tpl.title, color: tpl.color, ...(tpl.place ? { place: tpl.place } : {}) };
+      const ev: CalEvent = {
+        id: uid(),
+        ...slot,
+        title: tpl.title,
+        color: tpl.color,
+        ...(tpl.place ? { place: tpl.place } : {}),
+        ...(tpl.locked ? { locked: true } : {}),
+      };
       setEvents((evs) => [...evs, ev]);
       setSelected(ev.id);
     },
@@ -127,6 +134,9 @@ export default function App() {
       const ev = data.events.find((e) => e.id === id);
       if (ev) setEditor({ ev, isNew: false });
     },
+    onBlocked() {
+      notify("C'est une obligation : ouvre-la et décoche « Obligation » pour la déplacer (ou touche L).");
+    },
     onClickTemplate(tpl) {
       setArmed((a) => (a?.id === tpl.id ? null : tpl));
       setSidebarOpen(false);
@@ -162,6 +172,16 @@ export default function App() {
       notify("Bloc supprimé.", true);
     },
     [setEvents, notify],
+  );
+
+  const toggleLock = useCallback(
+    (id: string) => {
+      const ev = data.events.find((e) => e.id === id);
+      if (!ev) return;
+      setEvents((evs) => evs.map((e) => (e.id === id ? { ...e, locked: !e.locked || undefined } : e)));
+      notify(ev.locked ? `« ${ev.title || "Sans titre"} » n'est plus une obligation.` : `« ${ev.title || "Sans titre"} » est maintenant une obligation.`, true);
+    },
+    [data.events, setEvents, notify],
   );
 
   const pasteEvent = useCallback(() => {
@@ -207,10 +227,14 @@ export default function App() {
     notify("Semaine dupliquée sur la suivante.", true);
   };
 
-  const doClearWeek = () => {
-    if (!weekEvents.length) return;
-    setEvents((evs) => clearWeek(evs, monday));
-    notify(`Semaine vidée (${plural(weekEvents.length, "bloc", "blocs")}).`, true);
+  const fixedCount = weekEvents.filter((e) => e.locked).length;
+
+  const doClearWeek = (withObligations: boolean) => {
+    const removed = withObligations ? weekEvents.length : weekEvents.length - fixedCount;
+    if (!removed) return notify("Il ne reste que des obligations : utilise « Tout vider » pour les retirer aussi.");
+    setEvents((evs) => clearWeek(evs, monday, withObligations));
+    const kept = withObligations || !fixedCount ? "" : ` ${plural(fixedCount, "obligation gardée", "obligations gardées")}.`;
+    notify(`Semaine vidée (${plural(removed, "bloc", "blocs")}).${kept}`, true);
   };
 
   const doExport = () => {
@@ -260,7 +284,10 @@ export default function App() {
         e.preventDefault();
         pasteEvent();
       } else if ((e.key === "Delete" || e.key === "Backspace") && selected) {
-        deleteEvent(selected);
+        if (data.events.find((x) => x.id === selected)?.locked) notify("C'est une obligation : ouvre-la pour la supprimer, ou touche L pour la déverrouiller.");
+        else deleteEvent(selected);
+      } else if (!mod && k === "l" && selected) {
+        toggleLock(selected);
       } else if (e.key === "Escape") {
         setSelected(null);
         setArmed(null);
@@ -271,7 +298,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [editor, tplEditor, selected, data.events, eventClip, undo, redo, pasteEvent, deleteEvent, goWeek, goToday, notify]);
+  }, [editor, tplEditor, selected, data.events, eventClip, undo, redo, pasteEvent, deleteEvent, toggleLock, goWeek, goToday, notify]);
 
   /* ---------- derived ---------- */
 
@@ -297,7 +324,10 @@ export default function App() {
   const menu: { icon: IconName; label: string; run(): void; disabled?: boolean; danger?: boolean }[] = [
     { icon: "next", label: "Dupliquer sur la semaine suivante", run: duplicateToNext, disabled: !weekEvents.length },
     { icon: "paste", label: "Coller en remplaçant cette semaine", run: () => doPaste("replace"), disabled: !clip },
-    { icon: "eraser", label: "Vider cette semaine", run: doClearWeek, disabled: !weekEvents.length, danger: true },
+    { icon: "eraser", label: fixedCount ? "Vider la semaine (garder les obligations)" : "Vider cette semaine", run: () => doClearWeek(false), disabled: weekEvents.length === fixedCount, danger: true },
+    ...(fixedCount
+      ? [{ icon: "eraser" as IconName, label: "Tout vider, obligations comprises", run: () => doClearWeek(true), danger: true }]
+      : []),
     { icon: "download", label: "Exporter une sauvegarde", run: doExport },
     { icon: "upload", label: "Importer une sauvegarde", run: openImport },
     { icon: "print", label: "Imprimer la semaine", run: () => window.print() },
@@ -309,6 +339,7 @@ export default function App() {
         templates={data.templates}
         armed={armed}
         stats={stats}
+        fixed={weekEvents.filter((e) => e.locked).reduce((s, e) => s + e.end - e.start, 0)}
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         onPointerDownTemplate={startTemplate}

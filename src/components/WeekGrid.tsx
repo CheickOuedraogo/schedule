@@ -6,6 +6,7 @@ import { layoutDay } from "../lib/layout";
 import type { DragState } from "../lib/useDrag";
 import { HOUR_PX } from "../lib/useDrag";
 import { DAY_NAMES, fmtDuration, fmtTime, parseISODate, today } from "../lib/time";
+import { Icon } from "./Icon";
 
 interface Props {
   days: string[];
@@ -106,7 +107,8 @@ export function WeekGrid(p: Props) {
                 const cls = [
                   "event",
                   compact && "is-compact",
-                  ev.id === activeId && "is-dragging",
+                  ev.id === activeId && !ev.locked && "is-dragging",
+                  ev.locked && "is-locked",
                   ev.id === "__copy__" && "is-dragging",
                   ev.id === p.selected && "is-selected",
                 ]
@@ -128,14 +130,21 @@ export function WeekGrid(p: Props) {
                       e.stopPropagation();
                       p.onPointerDownEvent(e, ev, (e.target as HTMLElement).classList.contains("resize"));
                     }}
-                    title={`${ev.title || "Sans titre"} · ${fmtTime(ev.start)} – ${fmtTime(ev.end)}${ev.place ? ` · ${ev.place}` : ""}`}
+                    title={`${ev.locked ? "Obligation · " : ""}${ev.title || "Sans titre"} · ${fmtTime(ev.start)} – ${fmtTime(ev.end)}${ev.place ? ` · ${ev.place}` : ""}`}
                   >
-                    <div className="ev-title">{ev.title || "Sans titre"}</div>
+                    <div className="ev-title">
+                      {ev.locked && (
+                        <span className="ev-lock" aria-label="Obligation">
+                          <Icon name="lock" size={11} />
+                        </span>
+                      )}
+                      {ev.title || "Sans titre"}
+                    </div>
                     <div className="ev-meta">
                       {fmtTime(ev.start)} – {fmtTime(ev.end)}
                       {ev.place && !compact ? <span className="ev-place"> · {ev.place}</span> : null}
                     </div>
-                    <div className="resize" />
+                    {!ev.locked && <div className="resize" />}
                   </div>
                 );
               })}
