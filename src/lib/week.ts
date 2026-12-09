@@ -19,9 +19,10 @@ export function copyWeek(events: CalEvent[], monday: string): WeekClip {
   return { from: monday, items };
 }
 
-export function clearWeek(events: CalEvent[], monday: string): CalEvent[] {
+/** Remove a week's events. Obligations stay unless `withObligations` is set. */
+export function clearWeek(events: CalEvent[], monday: string, withObligations = false): CalEvent[] {
   const days = new Set(weekDays(monday));
-  return events.filter((e) => !days.has(e.date));
+  return events.filter((e) => !days.has(e.date) || (e.locked && !withObligations));
 }
 
 const same = (a: Omit<CalEvent, "id">, b: Omit<CalEvent, "id">) =>
@@ -30,7 +31,7 @@ const same = (a: Omit<CalEvent, "id">, b: Omit<CalEvent, "id">) =>
 /**
  * Paste a copied week onto the week starting at `monday`.
  * "merge" keeps what is there and skips exact duplicates, so pasting twice is harmless;
- * "replace" empties the target week first.
+ * "replace" empties the target week first, except its obligations.
  */
 export function pasteWeek(events: CalEvent[], clip: WeekClip, monday: string, mode: "merge" | "replace"): CalEvent[] {
   const days = weekDays(monday);

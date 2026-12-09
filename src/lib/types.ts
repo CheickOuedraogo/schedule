@@ -24,6 +24,8 @@ export interface CalEvent {
   color: ColorKey;
   place?: string;
   note?: string;
+  /** An obligation: fixed, so it cannot be dragged, stretched or deleted by accident, and clearing a week keeps it. */
+  locked?: boolean;
 }
 
 /** A reusable block, dragged from the sidebar onto the week. */
@@ -33,6 +35,8 @@ export interface Template {
   color: ColorKey;
   duration: number;
   place?: string;
+  /** Blocks dropped from this template are obligations. */
+  locked?: boolean;
 }
 
 export interface Data {

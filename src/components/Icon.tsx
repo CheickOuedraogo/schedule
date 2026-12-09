@@ -18,6 +18,8 @@ const PATHS = {
   eraser: "M8 20h12M5 15l9-9 5 5-9 9H8z",
   duplicate: "M8 8h12v12H8zM4 16V4h12",
   bookmark: "M6 4h12v16l-6-4-6 4z",
+  lock: "M7 11V8a5 5 0 0110 0v3M5 11h14v10H5zM12 15v2",
+  unlock: "M7 11V8a5 5 0 019.6-1.9M5 11h14v10H5zM12 15v2",
 } as const;
 
 export type IconName = keyof typeof PATHS;

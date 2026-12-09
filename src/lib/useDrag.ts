@@ -22,6 +22,8 @@ interface Options {
   onCreate(slot: Slot): void;
   onDropTemplate(tpl: Template, slot: Slot): void;
   onClickEvent(id: string): void;
+  /** Someone tried to drag an obligation. */
+  onBlocked(id: string): void;
   onClickTemplate(tpl: Template): void;
   onTemplateDragStart(): void;
 }
@@ -139,6 +141,16 @@ export function useDrag(o: Options) {
       if (!h) return;
       const grab = h.minute - ev.start;
       const dur = ev.end - ev.start;
+      if (ev.locked) {
+        // Obligations do not move: a click still opens them, a drag only says why nothing happens.
+        run(
+          e,
+          { kind: "move", id: ev.id, copy: false, slot: { date: ev.date, start: ev.start, end: ev.end }, active: false },
+          (prev) => prev,
+          (last) => (last.active ? opts.current.onBlocked(ev.id) : opts.current.onClickEvent(ev.id)),
+        );
+        return;
+      }
       run(
         e,
         { kind: "move", id: ev.id, copy: e.altKey, slot: { date: ev.date, start: ev.start, end: ev.end }, active: false },

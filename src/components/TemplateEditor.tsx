@@ -4,6 +4,7 @@ import type { ColorKey, Template } from "../lib/types";
 import { ColorPicker } from "./ColorPicker";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
+import { LockToggle } from "./LockToggle";
 
 const DURATIONS = [30, 45, 60, 90, 120, 150, 180, 240];
 
@@ -21,13 +22,14 @@ export function TemplateEditor(p: Props) {
   const [hours, setHours] = useState(Math.floor(p.tpl.duration / 60));
   const [minutes, setMinutes] = useState(p.tpl.duration % 60);
   const [place, setPlace] = useState(p.tpl.place ?? "");
+  const [locked, setLocked] = useState(!!p.tpl.locked);
   const duration = hours * 60 + minutes;
   const valid = title.trim() !== "" && duration >= 15 && duration <= 1440;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;
-    p.onSave({ id: p.tpl.id, title: title.trim(), color, duration, ...(place.trim() ? { place: place.trim() } : {}) });
+    p.onSave({ id: p.tpl.id, title: title.trim(), color, duration, ...(place.trim() ? { place: place.trim() } : {}), ...(locked ? { locked: true } : {}) });
   };
 
   return (
@@ -74,6 +76,8 @@ export function TemplateEditor(p: Props) {
           <span>Couleur</span>
           <ColorPicker value={color} onChange={setColor} />
         </div>
+
+        <LockToggle value={locked} onChange={setLocked} hint="Les créneaux posés depuis ce bloc seront des obligations." />
 
         <div className="actions">
           {!p.isNew && (
