@@ -110,27 +110,6 @@ export function Sidebar(p: Props) {
         )}
       </section>
 
-      <section className="shortcuts">
-        <h2>Raccourcis</h2>
-        <dl>
-          <dt>Glisser dans le vide</dt>
-          <dd>créer</dd>
-          <dt>Alt + glisser</dt>
-          <dd>dupliquer</dd>
-          <dt>Ctrl C / Ctrl V</dt>
-          <dd>copier un bloc</dd>
-          <dt>Suppr</dt>
-          <dd>supprimer</dd>
-          <dt>L</dt>
-          <dd>obligation</dd>
-          <dt>Ctrl Z</dt>
-          <dd>annuler</dd>
-          <dt>← →</dt>
-          <dd>changer de semaine</dd>
-          <dt>T</dt>
-          <dd>aujourd'hui</dd>
-        </dl>
-      </section>
 
       <footer className="credit">
         par <a href="https://cheick.dev">Cheick Ouedraogo</a> · <a href="https://github.com/CheickOuedraogo/schedule">code source</a>

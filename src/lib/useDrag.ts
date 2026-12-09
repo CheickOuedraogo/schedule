@@ -54,7 +54,8 @@ export function useDrag(o: Options) {
     if (!cols || !scroller) return null;
     const r = cols.getBoundingClientRect();
     const s = scroller.getBoundingClientRect();
-    const day = clamp(Math.floor(((x - r.left) / r.width) * 7), 0, 6);
+    const n = opts.current.days.length;
+    const day = clamp(Math.floor(((x - r.left) / r.width) * n), 0, n - 1);
     const minute = ((y - r.top) / HOUR_PX) * 60;
     const inside = x >= Math.max(r.left, s.left) && x <= Math.min(r.right, s.right) && y >= s.top && y <= s.bottom;
     return { day, minute, inside };
@@ -194,6 +195,7 @@ export function useDrag(o: Options) {
       const h = hit(e.clientX, e.clientY);
       if (!h) return;
       const date = opts.current.days[h.day];
+      const touch = e.pointerType === "touch";
       const anchor = clamp(Math.floor(h.minute / SNAP) * SNAP, 0, DAY_MINUTES - SNAP);
       const tap: Slot = { date, start: Math.min(anchor, DAY_MINUTES - 60), end: Math.min(anchor, DAY_MINUTES - 60) + 60 };
       run(
@@ -201,14 +203,15 @@ export function useDrag(o: Options) {
         { kind: "create", slot: tap, active: false },
         (prev, x, y) => {
           const p = hit(x, y);
-          if (!p || prev.kind !== "create") return prev;
+          if (!p || prev.kind !== "create" || touch) return prev;
           const cur = clamp(snap(p.minute), 0, DAY_MINUTES);
           const start = Math.min(anchor, cur);
           const end = Math.max(anchor + SNAP, cur, start + SNAP);
           return { ...prev, slot: { date, start, end } };
         },
         (last) => {
-          if (last.kind === "create") opts.current.onCreate(last.slot);
+          // With a finger, dragging on empty space scrolls or swipes between days: only a tap creates.
+          if (last.kind === "create" && !(touch && last.active)) opts.current.onCreate(last.slot);
         },
       );
     },

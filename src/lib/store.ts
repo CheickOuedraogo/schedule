@@ -9,14 +9,48 @@ const HISTORY_LIMIT = 100;
 
 export const DEFAULT_TEMPLATES: Template[] = [
   { id: "tpl-travail", title: "Travail", color: "indigo", duration: 120 },
-  { id: "tpl-reunion", title: "Réunion", color: "sky", duration: 60, locked: true },
   { id: "tpl-rdv", title: "Rendez-vous", color: "rose", duration: 60, locked: true },
-  { id: "tpl-formation", title: "Formation", color: "violet", duration: 90 },
-  { id: "tpl-sport", title: "Sport", color: "green", duration: 60 },
+  { id: "tpl-tache", title: "Tâche", color: "sky", duration: 60 },
+  { id: "tpl-pause", title: "Pause", color: "teal", duration: 30 },
   { id: "tpl-repas", title: "Repas", color: "amber", duration: 60 },
+  { id: "tpl-sport", title: "Sport", color: "green", duration: 60 },
   { id: "tpl-trajet", title: "Trajet", color: "slate", duration: 30 },
-  { id: "tpl-perso", title: "Temps perso", color: "teal", duration: 90 },
+  { id: "tpl-loisirs", title: "Loisirs", color: "violet", duration: 120 },
 ];
+
+/** Earlier default lists. A user who never touched them gets the current list instead. */
+const PREVIOUS_DEFAULTS: Template[][] = [
+  [
+    { id: "tpl-cours", title: "Cours", color: "indigo", duration: 90 },
+    { id: "tpl-td", title: "TD / TP", color: "sky", duration: 120 },
+    { id: "tpl-revisions", title: "Révisions", color: "violet", duration: 60 },
+    { id: "tpl-projet", title: "Projet", color: "teal", duration: 120 },
+    { id: "tpl-sport", title: "Sport", color: "green", duration: 60 },
+    { id: "tpl-repas", title: "Repas", color: "amber", duration: 45 },
+    { id: "tpl-job", title: "Job", color: "orange", duration: 180 },
+  ],
+  [
+    { id: "tpl-travail", title: "Travail", color: "indigo", duration: 120 },
+    { id: "tpl-reunion", title: "Réunion", color: "sky", duration: 60, locked: true },
+    { id: "tpl-rdv", title: "Rendez-vous", color: "rose", duration: 60, locked: true },
+    { id: "tpl-formation", title: "Formation", color: "violet", duration: 90 },
+    { id: "tpl-sport", title: "Sport", color: "green", duration: 60 },
+    { id: "tpl-repas", title: "Repas", color: "amber", duration: 60 },
+    { id: "tpl-trajet", title: "Trajet", color: "slate", duration: 30 },
+    { id: "tpl-perso", title: "Temps perso", color: "teal", duration: 90 },
+  ],
+];
+
+const sameTemplates = (a: Template[], b: Template[]) =>
+  a.length === b.length &&
+  a.every((t, i) => {
+    const u = b[i];
+    return t.id === u.id && t.title === u.title && t.color === u.color && t.duration === u.duration && !!t.locked === !!u.locked && !t.place;
+  });
+
+export function upgradeTemplates(templates: Template[]): Template[] {
+  return PREVIOUS_DEFAULTS.some((old) => sameTemplates(templates, old)) ? DEFAULT_TEMPLATES : templates;
+}
 
 const emptyData = (): Data => ({ version: 1, events: [], templates: DEFAULT_TEMPLATES });
 
@@ -59,7 +93,7 @@ export function parseData(raw: unknown): Data | null {
   if (!isObj(raw) || !Array.isArray(raw.events)) return null;
   const events = raw.events.map(cleanEvent).filter((e): e is CalEvent => e !== null);
   const templates = Array.isArray(raw.templates)
-    ? raw.templates.map(cleanTemplate).filter((t): t is Template => t !== null)
+    ? upgradeTemplates(raw.templates.map(cleanTemplate).filter((t): t is Template => t !== null))
     : DEFAULT_TEMPLATES;
   return { version: 1, events, templates };
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { clearWeek, copyWeek, pasteWeek } from "./week";
 import { layoutDay } from "./layout";
 import { addDays, fmtDuration, isoWeek, parseTime, startOfWeek } from "./time";
-import { parseData } from "./store";
+import { DEFAULT_TEMPLATES, parseData } from "./store";
 import type { CalEvent } from "./types";
 
 const ev = (id: string, date: string, start: number, end: number, title = id): CalEvent => ({
@@ -113,6 +113,20 @@ describe("parseData", () => {
     const d = parseData({ events: [ev("a", "2026-12-07", 0, 60), { date: "bad" }, ev("b", "2026-12-07", 60, 30)] });
     expect(d?.events.map((e) => e.id)).toEqual(["a"]);
     expect(d?.templates.length).toBeGreaterThan(0);
+  });
+  it("swaps an untouched old default block list for the current one", () => {
+    const old = [
+      { id: "tpl-cours", title: "Cours", color: "indigo", duration: 90 },
+      { id: "tpl-td", title: "TD / TP", color: "sky", duration: 120 },
+      { id: "tpl-revisions", title: "Révisions", color: "violet", duration: 60 },
+      { id: "tpl-projet", title: "Projet", color: "teal", duration: 120 },
+      { id: "tpl-sport", title: "Sport", color: "green", duration: 60 },
+      { id: "tpl-repas", title: "Repas", color: "amber", duration: 45 },
+      { id: "tpl-job", title: "Job", color: "orange", duration: 180 },
+    ];
+    expect(parseData({ events: [], templates: old })?.templates).toEqual(DEFAULT_TEMPLATES);
+    const edited = old.map((t, i) => (i === 0 ? { ...t, title: "Maths" } : t));
+    expect(parseData({ events: [], templates: edited })?.templates[0].title).toBe("Maths");
   });
   it("rejects garbage", () => {
     expect(parseData("hello")).toBeNull();
