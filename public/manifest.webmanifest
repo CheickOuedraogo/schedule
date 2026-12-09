@@ -1,7 +1,7 @@
 {
   "name": "Schedule — ta semaine, en blocs",
   "short_name": "Schedule",
-  "description": "Emploi du temps de la semaine en blocs à glisser-déposer, pour étudiants.",
+  "description": "Planning de la semaine en blocs à glisser-déposer.",
   "lang": "fr",
   "start_url": "/",
   "scope": "/",
