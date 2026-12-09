@@ -22,6 +22,8 @@ interface Props {
 }
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
+/** 0 = Monday. */
+const weekday = (iso: string) => (parseISODate(iso).getDay() + 6) % 7;
 
 function useNow() {
   const [now, setNow] = useState(() => new Date());
@@ -67,14 +69,19 @@ export function WeekGrid(p: Props) {
   const activeId = p.drag?.active && (p.drag.kind === "move" || p.drag.kind === "resize") ? p.drag.id : null;
 
   return (
-    <div className="grid-scroll" ref={p.scrollRef} data-armed={p.armed ? "" : undefined}>
+    <div
+      className={`grid-scroll${p.days.length === 1 ? " is-day" : ""}`}
+      ref={p.scrollRef}
+      data-armed={p.armed ? "" : undefined}
+      style={{ ["--n" as string]: p.days.length }}
+    >
       <div className="grid-head">
         <div className="corner" />
         {p.days.map((date, i) => {
           const d = parseISODate(date);
           return (
             <div key={date} className={`day-head${date === todayIso ? " is-today" : ""}`}>
-              <span className="dname">{DAY_NAMES[i]}</span>
+              <span className="dname">{DAY_NAMES[weekday(date)]}</span>
               <span className="dnum">{d.getDate()}</span>
               <span className="dtotal">{totals[i] ? fmtDuration(totals[i]) : ""}</span>
             </div>
@@ -95,7 +102,7 @@ export function WeekGrid(p: Props) {
           {p.days.map((date, i) => (
             <div
               key={date}
-              className={`col${date === todayIso ? " is-today" : ""}${i >= 5 ? " is-weekend" : ""}`}
+              className={`col${date === todayIso ? " is-today" : ""}${weekday(date) >= 5 ? " is-weekend" : ""}`}
               onPointerDown={(e) => {
                 if (e.button !== 0) return;
                 p.onPointerDownEmpty(e);

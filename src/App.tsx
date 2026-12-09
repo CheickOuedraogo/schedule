@@ -13,6 +13,8 @@ import type { Stat } from "./components/Sidebar";
 import { EventEditor } from "./components/EventEditor";
 import { TemplateEditor } from "./components/TemplateEditor";
 import { Icon } from "./components/Icon";
+import { ShortcutsDialog } from "./components/ShortcutsDialog";
+import { useMediaQuery } from "./lib/useMediaQuery";
 import type { IconName } from "./components/Icon";
 
 interface Toast {
@@ -25,6 +27,11 @@ const weekFromHash = () => {
   const m = /^#(\d{4}-\d{2}-\d{2})$/.exec(location.hash);
   return startOfWeek(m ? m[1] : today());
 };
+
+/** 0 = Monday. */
+const weekdayOf = (iso: string) => (parseISODate(iso).getDay() + 6) % 7;
+const dayLabel = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+const DAY_LETTERS = ["L", "M", "M", "J", "V", "S", "D"];
 
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
@@ -43,6 +50,12 @@ export default function App() {
   const [toast, setToast] = useState<Toast | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  // On a phone the week is read one day at a time; the full week stays one tap away.
+  const narrow = useMediaQuery("(max-width: 700px)");
+  const [phoneView, setPhoneView] = useState<"day" | "week">("day");
+  const [dayIdx, setDayIdx] = useState(() => (weekFromHash() === startOfWeek(today()) ? weekdayOf(today()) : 0));
+  const swipe = useRef<{ x: number; y: number; onEvent: boolean } | null>(null);
 
   const colsRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -50,6 +63,9 @@ export default function App() {
 
   const days = useMemo(() => weekDays(monday), [monday]);
   const weekEvents = useMemo(() => eventsOfWeek(data.events, monday), [data.events, monday]);
+  const dayMode = narrow && phoneView === "day";
+  const shown = useMemo(() => (dayMode ? [days[dayIdx]] : days), [dayMode, days, dayIdx]);
+  const shownEvents = dayMode ? weekEvents.filter((e) => e.date === shown[0]) : weekEvents;
 
   useEffect(() => {
     history.replaceState(null, "", monday === startOfWeek(today()) ? location.pathname : `#${monday}`);
@@ -97,7 +113,7 @@ export default function App() {
   const { drag, startMove, startResize, startCreate, startTemplate } = useDrag({
     colsRef,
     scrollRef,
-    days,
+    days: shown,
     onMove(id, slot, copy) {
       if (copy) {
         const src = data.events.find((e) => e.id === id);
@@ -157,7 +173,7 @@ export default function App() {
     const r = colsRef.current?.getBoundingClientRect();
     if (!r) return;
     hover.current = {
-      day: clamp(Math.floor(((e.clientX - r.left) / r.width) * 7), 0, 6),
+      day: clamp(Math.floor(((e.clientX - r.left) / r.width) * shown.length), 0, shown.length - 1),
       minute: ((e.clientY - r.top) / HOUR_PX) * 60,
     };
   };
@@ -188,17 +204,30 @@ export default function App() {
     if (!eventClip) return;
     const dur = eventClip.end - eventClip.start;
     const h = hover.current;
-    const date = days[h ? h.day : (parseISODate(eventClip.date).getDay() + 6) % 7];
+    const date = shown[h ? h.day : shown.length === 1 ? 0 : weekdayOf(eventClip.date)];
     const start = clamp(h ? snap(h.minute) : eventClip.start, 0, DAY_MINUTES - dur);
     const ev = { ...eventClip, id: uid(), date, start, end: start + dur };
     setEvents((evs) => [...evs, ev]);
     setSelected(ev.id);
-  }, [eventClip, days, setEvents]);
+  }, [eventClip, shown, setEvents]);
 
   /* ---------- weeks ---------- */
 
   const goWeek = useCallback((delta: number) => setMonday((m) => addDays(m, delta * 7)), []);
-  const goToday = useCallback(() => setMonday(startOfWeek(today())), []);
+  const goToday = useCallback(() => {
+    setMonday(startOfWeek(today()));
+    setDayIdx(weekdayOf(today()));
+  }, []);
+  /** One step back or forward: a day in the phone's day view, a week otherwise. */
+  const step = useCallback(
+    (delta: number) => {
+      if (!dayMode) return goWeek(delta);
+      const next = dayIdx + delta;
+      if (next < 0 || next > 6) setMonday((m) => addDays(m, next < 0 ? -7 : 7));
+      setDayIdx((next + 7) % 7);
+    },
+    [dayMode, dayIdx, goWeek],
+  );
 
   const doCopyWeek = () => {
     const c = copyWeek(data.events, monday);
@@ -264,7 +293,7 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (editor || tplEditor || isTyping(e.target)) return;
+      if (editor || tplEditor || helpOpen || isTyping(e.target)) return;
       const mod = e.ctrlKey || e.metaKey;
       const k = e.key.toLowerCase();
       if (mod && k === "z") {
@@ -292,13 +321,14 @@ export default function App() {
         setSelected(null);
         setArmed(null);
         setMenuOpen(false);
-      } else if (!mod && e.key === "ArrowLeft") goWeek(-1);
-      else if (!mod && e.key === "ArrowRight") goWeek(1);
+      } else if (!mod && e.key === "ArrowLeft") step(-1);
+      else if (!mod && e.key === "ArrowRight") step(1);
       else if (!mod && k === "t") goToday();
+      else if (e.key === "?") setHelpOpen(true);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [editor, tplEditor, selected, data.events, eventClip, undo, redo, pasteEvent, deleteEvent, toggleLock, goWeek, goToday, notify]);
+  }, [editor, tplEditor, helpOpen, selected, data.events, eventClip, undo, redo, pasteEvent, deleteEvent, toggleLock, step, goToday, notify]);
 
   /* ---------- derived ---------- */
 
@@ -318,7 +348,7 @@ export default function App() {
     [data],
   );
 
-  const isThisWeek = monday === startOfWeek(today());
+  const isThisWeek = dayMode ? shown[0] === today() : monday === startOfWeek(today());
   const clipLabel = clip ? `semaine du ${fmtWeekRange(clip.from)}` : "";
 
   const menu: { icon: IconName; label: string; run(): void; disabled?: boolean; danger?: boolean }[] = [
@@ -354,22 +384,33 @@ export default function App() {
             <Icon name="menu" />
           </button>
           <div className="nav">
-            <button className="icon-btn" onClick={() => goWeek(-1)} aria-label="Semaine précédente" title="Semaine précédente (←)">
+            <button className="icon-btn" onClick={() => step(-1)} aria-label={dayMode ? "Jour précédent" : "Semaine précédente"} title={dayMode ? "Jour précédent" : "Semaine précédente (←)"}>
               <Icon name="left" />
             </button>
             <button className="btn ghost" onClick={goToday} disabled={isThisWeek} title="Aujourd'hui (T)">
               Aujourd'hui
             </button>
-            <button className="icon-btn" onClick={() => goWeek(1)} aria-label="Semaine suivante" title="Semaine suivante (→)">
+            <button className="icon-btn" onClick={() => step(1)} aria-label={dayMode ? "Jour suivant" : "Semaine suivante"} title={dayMode ? "Jour suivant" : "Semaine suivante (→)"}>
               <Icon name="right" />
             </button>
           </div>
           <h1 className="week-title">
-            {fmtWeekRange(monday)}
+            {dayMode ? dayLabel.format(parseISODate(shown[0])) : fmtWeekRange(monday)}
             <span className="week-num">S{isoWeek(monday)}</span>
           </h1>
 
           <span className="spacer" />
+
+          {narrow && (
+            <div className="segmented" role="group" aria-label="Affichage">
+              <button aria-pressed={phoneView === "day"} onClick={() => setPhoneView("day")}>
+                Jour
+              </button>
+              <button aria-pressed={phoneView === "week"} onClick={() => setPhoneView("week")}>
+                Semaine
+              </button>
+            </div>
+          )}
 
           <div className="group">
             <button className="icon-btn" onClick={undo} disabled={!canUndo} aria-label="Annuler" title="Annuler (Ctrl Z)">
@@ -424,6 +465,9 @@ export default function App() {
               </>
             )}
           </div>
+          <button className="icon-btn help-btn only-desktop" onClick={() => setHelpOpen(true)} aria-label="Raccourcis clavier" title="Raccourcis clavier (?)">
+            ?
+          </button>
           <input
             id="import-file"
             type="file"
@@ -448,10 +492,42 @@ export default function App() {
           </div>
         )}
 
-        <div className="grid-wrap" onPointerMove={trackHover}>
+        {dayMode && (
+          <nav className="day-strip" aria-label="Jours de la semaine">
+            {days.map((d, i) => (
+              <button
+                key={d}
+                className={`${i === dayIdx ? "is-on" : ""}${d === today() ? " is-today" : ""}`}
+                aria-current={i === dayIdx ? "date" : undefined}
+                onClick={() => setDayIdx(i)}
+              >
+                <span>{DAY_LETTERS[i]}</span>
+                <strong>{parseISODate(d).getDate()}</strong>
+                <i className={weekEvents.some((e) => e.date === d) ? "has" : ""} />
+              </button>
+            ))}
+          </nav>
+        )}
+
+        <div
+          className="grid-wrap"
+          onPointerMove={trackHover}
+          onTouchStart={(e) => {
+            const t = e.touches[0];
+            swipe.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, onEvent: !!(e.target as HTMLElement).closest(".event") } : null;
+          }}
+          onTouchEnd={(e) => {
+            const s = swipe.current;
+            swipe.current = null;
+            if (!dayMode || !s || s.onEvent) return;
+            const t = e.changedTouches[0];
+            const dx = t.clientX - s.x;
+            if (Math.abs(dx) > 60 && Math.abs(t.clientY - s.y) < 40) step(dx < 0 ? 1 : -1);
+          }}
+        >
           <WeekGrid
-            days={days}
-            events={weekEvents}
+            days={shown}
+            events={shownEvents}
             draft={editor?.isNew ? editor.ev : null}
             drag={drag}
             selected={selected}
@@ -464,9 +540,9 @@ export default function App() {
               startCreate(e);
             }}
           />
-          {weekEvents.length === 0 && !drag?.active && !editor && (
+          {shownEvents.length === 0 && !drag?.active && !editor && (
             <div className="empty">
-              <strong>Semaine vide</strong>
+              <strong>{dayMode ? "Journée libre" : "Semaine vide"}</strong>
               <span className="only-desktop">Glisse un bloc depuis la gauche, ou clique-glisse dans la grille pour créer un créneau.</span>
               <span className="only-mobile">Ouvre le menu ☰ et touche un bloc, ou touche un créneau pour le créer.</span>
               {clip && clip.from !== monday && (
@@ -530,6 +606,8 @@ export default function App() {
           }}
         />
       )}
+
+      {helpOpen && <ShortcutsDialog onClose={() => setHelpOpen(false)} />}
 
       {tplEditor && (
         <TemplateEditor
